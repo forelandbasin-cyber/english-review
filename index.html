@@ -129,8 +129,7 @@ td.en{font-weight:600}
     <button class="bank" data-bank="zsf" aria-pressed="true" type="button">小熊貓題庫<em>高中</em></button>
   </div>
   <div class="row range" id="rangeRow" aria-label="測驗範圍"><span class="lbl">範圍</span>
-    <div class="rgrp" id="rStart"><b>從</b></div>
-    <div class="rgrp" id="rEnd"><b>到</b></div>
+    <div class="rgrp" id="rPick"></div>
     <span id="rangeInfo"></span>
   </div>
   <div class="row"><span class="lbl">測驗</span>
@@ -191,11 +190,11 @@ const stage=$('#stage');
 let bank='zsf', stats={ok:0,bad:0}, mode=null;
 try{const s=JSON.parse(localStorage.getItem('eng-stats'));if(s&&typeof s.ok==='number')stats=s;const b=localStorage.getItem('eng-bank');if(DB[b])bank=b}catch(e){}
 const allWords=()=>DB[bank].word.map(W), allFills=()=>DB[bank].fill.map(F);
-/* 測驗範圍：依 年 → 日期 排序，選起點與終點；沒選過時預設為最大的年和日期 */
+/* 測驗範圍：選一個 年＋日期，選單依 年 → 日期 排序 */
 const nRank=u=>/^\d+$/.test(u)?+u:(u?1e9:-1);
 const dRank=d=>{const n=(d.match(/\d+/g)||[]).map(Number);return n.length>=3?n[0]*1e4+n[1]*100+n[2]:n.length===2?n[0]*100+n[1]:(d?1e9:-1)};
 const keyOf=x=>[String(x.yr||''),String(x.date||'')].join('|');
-let ranges={};/* 每次開啟網頁都從最大的年和日期開始，不沿用上次的範圍 */
+let rangePick={};/* 範圍只選一個 年＋日期；每次開啟網頁都預設最大的年和日期，不沿用上次的選擇 */
 let posCache=null;
 function positions(){
   if(posCache&&posCache.bank===bank)return posCache.P;
@@ -203,41 +202,26 @@ function positions(){
   const P=[...m.values()].sort((a,b)=>nRank(a.b)-nRank(b.b)||a.b.localeCompare(b.b)||dRank(a.u)-dRank(b.u)||a.u.localeCompare(b.u));
   posCache={bank,P};return P;
 }
-function rangeIdx(){
-  const P=positions(),r=ranges[bank]||{};
-  let s=P.findIndex(p=>p.k===r.s),e=P.findIndex(p=>p.k===r.e);
-  if(s<0)s=P.length-1;if(e<0)e=P.length-1;
-  return {P,s,e,swap:s>e};
-}
-function curRange(){const {P,s,e}=rangeIdx();const a=Math.min(s,e),b=Math.max(s,e);return new Set(P.slice(a,b+1).map(p=>p.k))}
-const inRange=a=>{const R=curRange();return a.filter(x=>R.has(keyOf(x)))};
+function curPos(){const P=positions();return P.find(p=>p.k===rangePick[bank])||P[P.length-1]}
+const inRange=a=>{const c=curPos();return c?a.filter(x=>keyOf(x)===c.k):[]};
 const words=()=>inRange(allWords()), fills=()=>inRange(allFills());
 const bLbl=b=>b?(/^\d+$/.test(b)?b+' 年':b):'（無年）', uLbl=u=>u||'（無日期）';
 function drawRange(){
-  const {P,s,e,swap}=rangeIdx();
+  const P=positions(),c=curPos();
   if(!P.length){$('#rangeRow').hidden=true;return}
   $('#rangeRow').hidden=false;
-  const sel={s:P[s],e:P[e]};
   const uniq=a=>[...new Set(a)];
   const opt=(v,l,cur)=>`<option value="${esc(v)}"${v===cur?' selected':''}>${esc(l)}</option>`;
-  [['s','#rStart','起點'],['e','#rEnd','終點']].forEach(([w,id,nm])=>{
-    const c=sel[w],Q=w==='e'?P.slice(Math.min(s,e)):P;
-    const bs=uniq(Q.map(p=>p.b)),us=uniq(Q.filter(p=>p.b===c.b).map(p=>p.u));
-    $(id).innerHTML=`<b>${w==='s'?'從':'到'}</b>
-      <select data-w="${w}" data-f="b" aria-label="${nm}年">${bs.map(b=>opt(b,bLbl(b),c.b)).join('')}</select>
-      <select data-w="${w}" data-f="u" aria-label="${nm}日期">${us.map(u=>opt(u,uLbl(u),c.u)).join('')}</select>`;
-  });
-  $$('#rangeRow select').forEach(el=>el.onchange=()=>{
-    const w=el.dataset.w,f=el.dataset.f,box=el.parentElement,v=x=>box.querySelector(`[data-f="${x}"]`).value;
-    const b=v('b'),u=v('u');
-    const Q=w==='e'?P.slice(s):P;
-    const cand=Q.filter(p=>p.b===b&&(f!=='u'||p.u===u));
-    const pp=w==='s'?cand[0]:cand[cand.length-1];
-    // 改起點時，終點跟著設成與起點相同；之後只能往後選
-    ranges[bank]=w==='s'?{s:pp.k,e:pp.k}:{s:P[s].k,e:pp.k};
+  const bs=uniq(P.map(p=>p.b)),us=uniq(P.filter(p=>p.b===c.b).map(p=>p.u));
+  $('#rPick').innerHTML=`<select data-f="b" aria-label="年">${bs.map(b=>opt(b,bLbl(b),c.b)).join('')}</select>
+    <select data-f="u" aria-label="日期">${us.map(u=>opt(u,uLbl(u),c.u)).join('')}</select>`;
+  $$('#rPick select').forEach(el=>el.onchange=()=>{
+    const v=x=>$(`#rPick [data-f="${x}"]`).value,b=v('b'),u=v('u');
+    const cand=P.filter(p=>p.b===b&&(el.dataset.f!=='u'||p.u===u));
+    rangePick[bank]=cand[cand.length-1].k; // 換年份時選該年最新的日期
     drawRange();if(mode)start(mode);
   });
-  $('#rangeInfo').textContent=`範圍內：單字 ${words().length} 題、文意字彙 ${fills().length} 題`+(swap?'（起點在終點之後，已自動對調）':'');
+  $('#rangeInfo').textContent=`範圍內：單字 ${words().length} 題、文意字彙 ${fills().length} 題`;
 }
 
 function drawStats(){
