@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>小熊貓英文複習網站</title>
-<meta name="claude:search" content="An interactive English review site for students. Uses the senior-high question bank. Take a vocabulary quiz (four formats: write English, write Chinese, pick Chinese, pick English), a vocabulary-in-context quiz, or a combined test with configurable scoring. Shows a running count of right and wrong answers, and lets you browse the question bank as tables. Looks like a bright study notebook with blue ink and a yellow highlighter accent.">
+<meta name="claude:search" content="An interactive English review site for students. Uses the senior-high question bank. Take a vocabulary quiz (four formats: write English, write Chinese, pick Chinese, pick English), a vocabulary-in-context quiz, or review the questions answered wrong. Shows a running count of right and wrong answers, and lets you browse the question bank as tables. Looks like a bright study notebook with blue ink and a yellow highlighter accent.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -69,14 +69,6 @@ input,select{font:inherit;font-size:18px;min-height:44px;padding:8px 14px;border
 .steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:14px;margin-top:20px}
 .steps div{background:var(--field);border-radius:14px;padding:16px}
 .steps b{display:block;font-size:18px;margin-bottom:4px}
-.form{display:grid;gap:16px;margin:18px 0}
-.ftype{border:2px solid var(--line);border-radius:16px;padding:16px 18px}
-.ftype h3{margin:0 0 10px;font-size:19px}
-.fgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:12px}
-.fgrid label{display:grid;gap:4px;font-size:14px;color:var(--soft);font-weight:500}
-.fgrid input[readonly]{background:var(--field);border-color:transparent;font-weight:700;color:var(--ink)}
-.sug{margin-top:10px;font-size:14px;color:var(--soft)}
-.chip{background:var(--field);color:var(--blue);font-weight:700;min-height:36px;padding:4px 12px;border-radius:999px;margin:4px 4px 0 0;font-size:14px}
 .wt{background:var(--field);color:var(--ink);font-weight:700;font-size:15px;border:2px solid transparent}
 .wt[aria-pressed=true]{background:var(--blue);color:#fff}
 .wtrow{margin:4px 0 8px}
@@ -90,11 +82,8 @@ tr.miss td{background:light-dark(#fff3f3,#2a1420)}
 .spk{display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;width:44px;height:44px;min-height:44px;padding:0;margin-left:10px;border-radius:50%;background:var(--field);color:var(--blue);border:2px solid var(--line)}
 .spk:hover{border-color:var(--blue)}.spk svg{width:24px;height:24px}
 .spk.sm{width:36px;height:36px;min-height:36px;margin-left:6px}.spk.sm svg{width:18px;height:18px}
-.warn{color:var(--bad);font-size:14px;margin-top:6px}
-.total{font-size:18px;font-weight:700}
 .prog{height:8px;background:var(--field);border-radius:99px;overflow:hidden;margin-bottom:16px}
 .prog i{display:block;height:100%;background:var(--blue)}
-.score{font:700 64px/1 "Lexend",sans-serif;color:var(--blue);margin:10px 0}
 .view{border-top:2px solid var(--line);margin-top:8px}
 .view .wrap{padding-block:28px 48px}
 .view h2{font-size:24px;margin:0 0 12px}
@@ -135,7 +124,6 @@ td.en{font-weight:600}
   <div class="row"><span class="lbl">測驗</span>
     <button class="mode" data-mode="word" type="button">單字測驗</button>
     <button class="mode" data-mode="fill" type="button">文意字彙</button>
-    <button class="mode" data-mode="mix" type="button">綜合測驗</button>
     <button class="mode" data-mode="review" type="button">錯題複習</button>
   </div>
 </div></section>
@@ -148,7 +136,6 @@ td.en{font-weight:600}
       <div><b>單字測驗</b>題庫每個字亂數出一次，答完列出解答與評價。五種題型可選：看中文選英文、看英文選中文、看中文寫英文、看英文寫中文，或四種混合的綜合練習。</div>
       <div><b>文意字彙</b>每個句子亂數出一次，答完列出解答與評價。三種題型可選：讀英文句子選英文、讀英文句子填英文，或兩種混合的綜合練習。</div>
       <div><b>錯題複習</b>只出所選題庫與範圍內「錯題數」大於 0 的題目。答錯一次錯題數加 1，答對一次減 1（最低為 0），所有測驗都會累計。</div>
-      <div><b>綜合測驗</b>設定各題型總分與題數，完成整份測驗後計分。</div>
     </div>
   </div>
 </div></div></main>
@@ -509,84 +496,7 @@ function showResult(){
   const rd=$('#redo');if(rd)rd.onclick=()=>{const src=S.kind==='word'?words():fills();const miss=new Set(S.log.map((x,i)=>x.ok?null:S.list[i]).filter(Boolean));sess={kind:S.kind,review:rv,list:shuffle([...miss]),i:0,log:[]};showQ()};
 }
 
-/* 綜合測驗 */
-const TYPES=[{k:'word',name:'單字題型'},{k:'fill',name:'文意字彙題型'}];
-let mixW='zh2enc';
-try{const w=localStorage.getItem('eng-mixw');if(w==='rand'||WTYPES.some(t=>t.k===w))mixW=w}catch(e){}
-let mixF='ftype';
-try{const w=localStorage.getItem('eng-mixf');if(FSEL.some(t=>t.k===w))mixF=w}catch(e){}
-let cfg={word:{total:50,count:10},fill:{total:50,count:5}};
-try{const c=JSON.parse(localStorage.getItem('eng-mix'));if(c&&c.word&&c.fill)cfg=c}catch(e){}
-const avail=k=>k==='word'?words().length:fills().length;
-const per=(t,n)=>n>0?Math.round(t/n*10)/10:0;
-function suggest(t,n,max){
-  const d=[];for(let i=1;i<=max;i++)if(t>0&&t%i===0)d.push(i);
-  return d.sort((a,b)=>Math.abs(a-n)-Math.abs(b-n)||a-b).slice(0,5).sort((a,b)=>a-b);
-}
-function mixForm(){
-  TYPES.forEach(t=>{if(cfg[t.k].count>avail(t.k))cfg[t.k].count=avail(t.k)});
-  stage.innerHTML=head('綜合測驗')+`<p class="q" style="font-size:28px">設定測驗</p>
-   <p class="zh" style="margin:0">輸入各題型的總分與題目數量，每題分數會自動計算。</p>
-   <form class="form" id="mixF">${TYPES.map(t=>`<div class="ftype" data-k="${t.k}"><h3>${t.name}<span class="tag" style="margin-left:8px">範圍內共 ${avail(t.k)} 題</span></h3>
-     <div class="fgrid">
-      <label>題型總分<input type="number" min="0" step="1" inputmode="numeric" name="total" value="${cfg[t.k].total}"></label>
-      <label>題目數量<input type="number" min="0" max="${avail(t.k)}" step="1" inputmode="numeric" name="count" value="${cfg[t.k].count}"></label>
-      <label>每題分數<input name="per" readonly tabindex="-1"></label>
-     </div>${t.k==='word'?`<div class="fgrid" style="margin-top:12px"><label>出題方式<select name="mixw">${WTYPES.map((w,i)=>`<option value="${w.k}"${w.k===mixW?' selected':''}>${i+1}. ${w.name}</option>`).join('')}<option value="rand"${mixW==='rand'?' selected':''}>5. 綜合練習（四種混合）</option></select></label></div>`:`<div class="fgrid" style="margin-top:12px"><label>出題方式<select name="mixf">${FSEL.map((w,i)=>`<option value="${w.k}"${w.k===mixF?' selected':''}>${i+1}. ${w.name}</option>`).join('')}</select></label></div>`}<div class="sug"></div><div class="warn"></div></div>`).join('')}
-     <p class="total" id="mixTotal"></p>
-     <div class="row"><button class="go" type="submit">開始綜合測驗</button></div>
-   </form>`;
-  const f=$('#mixF');
-  function upd(){
-    let sum=0,okAll=true,qs=0;
-    f.querySelectorAll('.ftype').forEach(box=>{
-      const k=box.dataset.k,t=+box.querySelector('[name=total]').value||0,n=Math.floor(+box.querySelector('[name=count]').value||0),max=avail(k);
-      cfg[k]={total:t,count:n};
-      box.querySelector('[name=per]').value=n>0?per(t,n).toFixed(1):'—';
-      const s=suggest(t,n,max);
-      box.querySelector('.sug').innerHTML=t>0&&s.length?'能整除總分的建議題數：'+s.map(x=>`<button type="button" class="chip" data-n="${x}">${x} 題（每題 ${t/x} 分）</button>`).join(''):'';
-      const w=n>max?`題數超過題庫的 ${max} 題，請減少題數。`:'';
-      box.querySelector('.warn').textContent=w;if(w)okAll=false;
-      if(n>0)sum+=t,qs+=n;
-    });
-    $('#mixTotal').textContent=`總分 ${sum} 分，共 ${qs} 題`;
-    f.querySelector('[type=submit]').disabled=!okAll||qs===0;
-    try{localStorage.setItem('eng-mix',JSON.stringify(cfg))}catch(e){}
-  }
-  f.addEventListener('input',upd);
-  f.querySelector('[name=mixf]').onchange=e=>{mixF=e.target.value;try{localStorage.setItem('eng-mixf',mixF)}catch(_){}};
-  f.querySelector('[name=mixw]').onchange=e=>{mixW=e.target.value;try{localStorage.setItem('eng-mixw',mixW)}catch(_){}};
-  f.addEventListener('click',e=>{const c=e.target.closest('.chip');if(!c)return;c.closest('.ftype').querySelector('[name=count]').value=c.dataset.n;upd()});
-  f.onsubmit=e=>{e.preventDefault();runMix()};
-  upd();
-}
-function runMix(){
-  const list=[];
-  TYPES.forEach(t=>{const c=cfg[t.k];if(c.count>0){const src=t.k==='word'?words():fills();shuffle(src).slice(0,c.count).forEach(q=>list.push({k:t.k,q,pts:c.total/c.count,wt:t.k==='word'?(mixW==='rand'?pick(WTYPES).k:mixW):(mixF==='rand'?pick(FTYPES).k:mixF)}))}});
-  let i=0,score=0,right=0;const max=list.reduce((a,b)=>a+b.pts,0),log=[];
-  const show=()=>{
-    if(i>=list.length)return finish();
-    const it=list[i],cb=(ok,g)=>{log.push(mkLog(it.k,it.q,it.wt,ok,g));if(ok){score+=it.pts;right++}nx()},v=it.k==='word'?wordQ(it.q,cb,it.wt):fillQ(it.q,cb,it.wt);
-    stage.innerHTML=`<div class="prog"><i style="width:${i/list.length*100}%"></i></div>`+
-      head('綜合測驗',`<span class="tag">第 ${i+1} / ${list.length} 題</span><span class="tag">${it.k==='word'?'單字・'+wtName(it.wt):'文意字彙・'+ftName(it.wt)}・${per(it.pts,1).toFixed(1)} 分</span>`)+v.html+
-      `<div class="row"><button class="go" id="next" type="button" hidden>${i+1<list.length?'下一題':'看成績'}</button></div>`;
-    v.bind(stage);
-    function nx(){const n=$('#next');n.hidden=false;n.onclick=()=>{i++;show()};n.focus({preventScroll:true})}
-  };
-  const finish=()=>{
-    stage.innerHTML=head('綜合測驗','<span class="tag">成績</span>')+`<p class="score">${(Math.round(score*10)/10).toFixed(1)}<span style="font-size:24px;color:var(--soft)"> / ${(Math.round(max*10)/10).toFixed(1)} 分</span></p>
-     <p class="zh">共 ${list.length} 題，答對 ${right} 題，答錯 ${list.length-right} 題。</p>
-     <div class="row"><button class="go" id="again" type="button">再考一次</button><button class="ghost" id="edit" type="button">修改設定</button>${exportBtns}</div>
-     <p class="note" id="expMsg" aria-live="polite"></p>
-     <h3 style="margin:28px 0 0">解答與你的作答</h3>
-     <div class="scroll"><table class="stack"><thead><tr><th>#</th><th>題型</th><th>題目</th><th>正確答案</th><th>你的答案</th><th>結果</th></tr></thead><tbody>${log.map((x,j)=>`<tr${x.ok?'':' class="miss"'}><td>${j+1}</td><td>${esc(x.type)}</td><td>${x.k==='fill'?`<span class="en">${blanks(x.prompt)}</span><br><span class="zh" style="font-size:14px">${esc(x.zh)}</span>`:esc(x.prompt)}</td><td><b>${esc(x.ans)}</b></td><td>${esc(x.given)}</td><td class="${x.ok?'ok':'bad'}">${x.ok?'✓ 對':'✗ 錯'}</td></tr>`).join('')}</tbody></table></div>`;
-    $('#again').onclick=runMix;$('#edit').onclick=mixForm;
-    bindExport({name:'綜合測驗',types:[...new Set(log.map(x=>x.type))].join('、'),extra:['得分',(Math.round(score*10)/10)+' / '+(Math.round(max*10)/10)]},log);
-  };
-  show();
-}
-
-function start(m){setMode(m);m==='mix'?mixForm():m==='review'?review():single(m)}
+function start(m){setMode(m);m==='review'?review():single(m)}
 
 /* 檢視題庫 */
 function drawView(){
