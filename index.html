@@ -147,6 +147,7 @@ td.en{font-weight:600}
     <label class="row" id="viewOpts" hidden><span class="lbl">顯示</span>
       <select id="viewType"><option value="word">單字題型</option><option value="fill">文意字彙題型</option></select>
     </label>
+    <span class="row" id="viewFilt" hidden></span>
   </div>
   <div id="viewOut"></div>
 </div></section>
@@ -523,17 +524,31 @@ function showResult(){
 
 function start(m){setMode(m);m==='review'?review():single(m)}
 
-/* 檢視題庫 */
+/* 檢視題庫：可依 年、日期、詞性 篩選；年和日期一開始是最新的 */
+let viewSel=null;
 function drawView(){
-  const t=$('#viewType').value,d=DB[bank];
-  const rows=t==='word'?allWords().map(w=>`<tr><td class="en">${esc(w.en)}</td><td>${esc(w.zh)}</td><td>${esc(w.grade)}</td><td>${esc(w.cat)}</td><td>${esc(w.yr)}</td><td>${esc(w.date)}</td><td>${wrongOf('word',w)}</td></tr>`)
-    :allFills().map(f=>`<tr><td class="en">${blanks(f.en)}</td><td>${esc(f.zh)}</td><td class="en">${esc(f.ans)}</td><td>${esc(f.grade)}</td><td>${esc(f.yr)}</td><td>${esc(f.date)}</td><td>${wrongOf('fill',f)}</td></tr>`);
+  const t=$('#viewType').value,d=DB[bank],P=positions(),last=P[P.length-1]||{b:'',u:''};
+  if(!viewSel||viewSel.bank!==bank)viewSel={bank,b:last.b,u:last.u,pos:'all'};
+  const V=viewSel,uniq=a=>[...new Set(a)];
+  const ys=uniq(P.map(p=>p.b));if(V.b!=='all'&&!ys.includes(V.b))V.b=last.b;
+  const ds=uniq(P.filter(p=>V.b==='all'||p.b===V.b).map(p=>p.u));if(V.u!=='all'&&!ds.includes(V.u))V.u='all';
+  const src0=(t==='word'?allWords():allFills()).filter(q=>(V.b==='all'||String(q.yr||'')===V.b)&&(V.u==='all'||String(q.date||'')===V.u));
+  const ps=uniq(src0.map(q=>catOf(t,q))).sort((a,b)=>{const r=k=>{const i=POS_ORDER.indexOf(k);return i<0?99:i};return r(a)-r(b)||a.localeCompare(b)});
+  if(V.pos!=='all'&&!ps.includes(V.pos))V.pos='all';
+  const src=V.pos==='all'?src0:src0.filter(q=>catOf(t,q)===V.pos);
+  const opt=(v,l,cur)=>`<option value="${esc(v)}"${v===cur?' selected':''}>${esc(l)}</option>`;
+  $('#viewFilt').innerHTML=`<label class="row"><span class="lbl">年</span><select data-v="b">${opt('all','全部',V.b)}${ys.map(y=>opt(y,bLbl(y),V.b)).join('')}</select></label>
+    <label class="row"><span class="lbl">日期</span><select data-v="u">${opt('all','全部',V.u)}${ds.map(u=>opt(u,uLbl(u),V.u)).join('')}</select></label>
+    <label class="row"><span class="lbl">詞性</span><select data-v="pos">${opt('all','全部',V.pos)}${ps.map(k=>opt(k,k,V.pos)).join('')}</select></label>`;
+  $$('#viewFilt select').forEach(el=>el.onchange=()=>{V[el.dataset.v]=el.value;if(el.dataset.v==='b'){const dd=P.filter(p=>V.b==='all'||p.b===V.b);V.u=V.b==='all'?'all':(dd[dd.length-1]||{u:'all'}).u}drawView()});
+  const rows=t==='word'?src.map(w=>`<tr><td class="en">${esc(w.en)}</td><td>${esc(w.zh)}</td><td>${esc(w.grade)}</td><td>${esc(w.cat)}</td><td>${esc(w.yr)}</td><td>${esc(w.date)}</td><td>${wrongOf('word',w)}</td></tr>`)
+    :src.map(f=>`<tr><td class="en">${blanks(f.en)}</td><td>${esc(f.zh)}</td><td class="en">${esc(f.ans)}</td><td>${esc(f.grade)}</td><td>${esc(f.yr)}</td><td>${esc(f.date)}</td><td>${wrongOf('fill',f)}</td></tr>`);
   const hd=t==='word'?['英文單字','中文單字','年級','詞性','年','日期','錯題數']:['英文句子','中文句子','答案','年級','年','日期','錯題數'];
   $('#viewOut').innerHTML=`<p class="note">${esc(d.name)}（${d.level}）・${t==='word'?'單字題型':'文意字彙題型'}・共 ${rows.length} 題</p>
    <table class="stack"><thead><tr>${hd.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table>
    `;
 }
-$('#viewBtn').onclick=()=>{const o=$('#viewOpts');o.hidden=!o.hidden;$('#viewBtn').textContent=o.hidden?'檢視題庫':'收起題庫';o.hidden?$('#viewOut').innerHTML='':drawView()};
+$('#viewBtn').onclick=()=>{const o=$('#viewOpts');o.hidden=!o.hidden;$('#viewFilt').hidden=o.hidden;$('#viewBtn').textContent=o.hidden?'檢視題庫':'收起題庫';o.hidden?$('#viewOut').innerHTML='':drawView()};
 $('#viewType').onchange=drawView;
 
 $$('.bank').forEach(b=>b.onclick=()=>setBank(b.dataset.bank));
