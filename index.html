@@ -363,8 +363,30 @@ function rating(p){return p>=90?{k:'great',t:'你好棒！',c:'g1'}:p>=60?{k:'go
 
 /* 單字／文意字彙：整回合亂數不重複 */
 let sess=null;
+/* 詞性篩選：單字測驗與文意字彙選完題型後，再選詞性（預設全部，不記憶） */
+const POS_ORDER=['名詞','代名詞','動詞','形容詞','副詞','介系詞','連接詞','感嘆詞','片語','句型'];
+let posSel='all',posCacheF=null;
+/* 文意字彙題沒有詞性欄：用同一年、日期中英文單字等於答案的那一筆；找不到時用同一天同一順位的單字 */
+function fillCat(q){
+  if(!posCacheF||posCacheF.bank!==bank){
+    const W=allWords(),Fs=allFills(),grp=a=>{const g=new Map();a.forEach(x=>{const k=keyOf(x);(g.get(k)||g.set(k,[]).get(k)).push(x)});return g};
+    const gw=grp(W),gf=grp(Fs),m=new Map(),norm=t=>String(t).toLowerCase().replace(/\s*\/\s*/g,' ').replace(/\s+/g,' ').trim();
+    gf.forEach((fs,k)=>{const ws=gw.get(k)||[];fs.forEach((f,i)=>{const hit=ws.find(w=>norm(w.en)===norm(f.ans))||ws[i];m.set(f.en+'|'+f.ans+'|'+k,hit?hit.cat:'')})});
+    posCacheF={bank,m};
+  }
+  return posCacheF.m.get(q.en+'|'+q.ans+'|'+keyOf(q))||'';
+}
+const catOf=(kind,q)=>(kind==='word'?q.cat:fillCat(q))||'其他';
+function posList(kind){
+  const src=kind==='word'?words():fills(),c=new Map();
+  src.forEach(q=>{const k=catOf(kind,q);c.set(k,(c.get(k)||0)+1)});
+  const r=k=>{const i=POS_ORDER.indexOf(k);return i<0?99:i};
+  return [...c].sort((a,b)=>r(a[0])-r(b[0])||a[0].localeCompare(b[0]));
+}
 function single(kind){
-  const src=kind==='word'?words():fills();
+  const all=kind==='word'?words():fills();
+  if(posSel!=='all'&&!all.some(q=>catOf(kind,q)===posSel))posSel='all';
+  const src=posSel==='all'?all:all.filter(q=>catOf(kind,q)===posSel);
   if(!src.length){stage.innerHTML=head(kind==='word'?'單字題型':'文意字彙題型')+`<p class="zh" style="margin:16px 0">${esc(DB[bank].name)}在所選範圍內沒有${kind==='word'?'單字題型':'文意字彙題型'}的題目，請調整範圍。</p>`;return}
   sess={kind,list:shuffle(src),i:0,log:[]};
   showQ();
@@ -378,10 +400,13 @@ function review(){
 function selRow(kind){
   if(kind==='review')return '';
   const L=kind==='word'?WSEL:FSEL,cur=kind==='word'?wtype:ftype;
-  return `<div class="row wtrow" role="group" aria-label="${kind==='word'?'單字題型':'文意字彙題型'}">${L.map((t,i)=>`<button class="wt" type="button" data-wt="${t.k}" aria-pressed="${t.k===cur}">${i+1}. ${t.name}</button>`).join('')}</div>`;
+  const P=posList(kind),n=P.reduce((a,b)=>a+b[1],0);
+  return `<div class="row wtrow" role="group" aria-label="${kind==='word'?'單字題型':'文意字彙題型'}">${L.map((t,i)=>`<button class="wt" type="button" data-wt="${t.k}" aria-pressed="${t.k===cur}">${i+1}. ${t.name}</button>`).join('')}</div>`+
+    `<div class="row wtrow" role="group" aria-label="詞性"><span class="lbl">詞性</span>${[['all',n,'全部'],...P.map(([k,c])=>[k,c,k])].map(([k,c,l])=>`<button class="wt" type="button" data-pos="${esc(k)}" aria-pressed="${k===posSel}">${esc(l)} <small>${c}</small></button>`).join('')}</div>`;
 }
 function bindSel(kind){
-  stage.querySelectorAll('.wt').forEach(b=>b.onclick=()=>{if(kind==='word'){wtype=b.dataset.wt;try{localStorage.setItem('eng-wtype',wtype)}catch(e){}}else{ftype=b.dataset.wt;try{localStorage.setItem('eng-ftype',ftype)}catch(e){}}single(kind)});
+  stage.querySelectorAll('.wt[data-pos]').forEach(b=>b.onclick=()=>{posSel=b.dataset.pos;single(kind)});
+  stage.querySelectorAll('.wt[data-wt]').forEach(b=>b.onclick=()=>{if(kind==='word'){wtype=b.dataset.wt;try{localStorage.setItem('eng-wtype',wtype)}catch(e){}}else{ftype=b.dataset.wt;try{localStorage.setItem('eng-ftype',ftype)}catch(e){}}single(kind)});
 }
 function showQ(){
   const S=sess,it=S.list[S.i],kind=S.review?it.k:S.kind,q=S.review?it.q:it,N=S.list.length;
