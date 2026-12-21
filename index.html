@@ -173,10 +173,11 @@ const DB={
   fill:[["Good friends ___ honesty more than money.", "好朋友重視誠實勝過金錢。", "value", "高一", "", "", "0"],["Please ___ the books on the desk neatly.", "請把書整齊地堆在桌上。", "pile", "高一", "", "", "0"],["The new restaurant will ___ dishes from southern Taiwan.", "這家新餐廳將以台灣南部的菜餚為特色。", "feature", "高一", "", "", "0"],["Our school plans to ___ a new reading program next year.", "我們學校計畫明年引進一套新的閱讀課程。", "introduce", "高一", "", "", "0"],["Young people often ___ new words on the Internet.", "年輕人常在網路上創造新詞。", "coin", "高一", "", "", "0"],["The workers will ___ the sea turtles back into the ocean.", "工作人員將把海龜放回海裡。", "release", "高一", "", "", "0"],["He was willing to ___ his life to save the child.", "他願意冒著生命危險救那個孩子。", "risk", "高一", "", "", "0"],["May God ___ you and your family.", "願上帝保佑你和你的家人。", "bless", "高一", "", "", "0"],["Listening to music helps me ___ after a long day.", "聽音樂幫助我在漫長的一天後放鬆。", "relax", "高一", "", "", "0"],["Students ___ to the classroom when the bell rings.", "鐘聲一響，學生們就急忙走向教室。", "rush", "高一", "", "", "0"],["Please ___ your knees when you lift heavy boxes.", "搬重箱子時請彎曲膝蓋。", "bend", "高一", "", "", "0"],["My mom will ___ a meeting with my teacher.", "我媽媽會安排和我的老師見面。", "arrange", "高一", "", "", "0"],["Without water, the flowers will soon ___.", "沒有水，這些花很快就會枯萎。", "fade", "高一", "", "", "0"],["The baby birds will ___ from their eggs in a few days.", "小鳥幾天後就會破蛋孵出。", "hatch", "高一", "", "", "0"],["Fish can ___ underwater, but people cannot.", "魚可以在水中呼吸，但人不行。", "breathe", "高一", "", "", "0"],["Whales must ___ regularly to get air.", "鯨魚必須定期浮出水面換氣。", "surface", "高一", "", "", "0"],["We need a ___ to get the water out of the basement.", "我們需要一台幫浦把地下室的水抽出來。", "pump", "高一", "", "", "0"],["Scientists ___ the stars through powerful telescopes.", "科學家透過高倍望遠鏡觀察星星。", "observe", "高一", "", "", "0"],["Remember to ___ sunscreen before you go to the beach.", "去海邊前記得塗防曬乳。", "apply", "高一", "", "", "0"],["Water will ___ when the temperature drops below zero.", "當溫度降到零度以下，水就會凝固。", "freeze", "高一", "", "", "0"],["Strong winds can ___ the metal fence out of shape.", "強風會把金屬圍籬吹得彎曲變形。", "twist", "高一", "", "", "0"],["The night markets ___ with excitement on weekends.", "週末時夜市充滿熱鬧的嘈雜聲。", "buzz", "高一", "", "", "0"],["Please ___ the paper in half before you put it in the envelope.", "把紙放進信封前，請先對折。", "fold", "高一", "", "", "0"],["The magician's tricks never fail to ___ the audience.", "魔術師的戲法總是讓觀眾驚嘆不已。", "amaze", "高一", "", "", "0"],["It is not easy to ___ a large company.", "管理一家大公司並不容易。", "manage", "高一", "", "", "0"],["We should ___ the use of plastic bags.", "我們應該減少塑膠袋的使用。", "reduce", "高一", "", "", "0"],["Don't ___ that you didn't hear me.", "別假裝你沒聽到我說話。", "pretend", "高一", "", "", "0"],["Please ___ in your seats until the plane stops.", "飛機停妥前請留在座位上。", "remain", "高一", "", "", "0"],["The Internet can ___ students to learn anywhere.", "網路能使學生在任何地方學習。", "enable", "高一", "", "", "0"],["Many drivers plan to ___ to electric cars in the future.", "許多駕駛人打算未來改開電動車。", "switch", "高一", "", "", "0"],["The old clock will ___ twelve at midnight.", "那座老時鐘會在午夜敲響十二下。", "strike", "高一", "", "", "0"],["Frogs can ___ high into the air.", "青蛙能高高跳到空中。", "leap", "高一", "", "", "0"],["Your hard work will ___ your future.", "你的努力將決定你的未來。", "determine", "高一", "", "", "0"],["Families ___ together for dinner on Lunar New Year's Eve.", "除夕夜家人們聚在一起吃年夜飯。", "gather", "高一", "", "", "0"]]}
 };
 /* 題庫來源：data/小熊貓題庫.xlsx（單字題型、文意字彙題型工作表） */
-const W=r=>({en:r[0],zh:r[1],grade:r[2]||'',cat:r[3]||'',book:r[4]||'',unit:r[5]||'',w0:+r[6]||0}), F=r=>({en:r[0],zh:r[1],ans:r[2],grade:r[3]||'',book:r[4]||'',unit:r[5]||'',w0:+r[6]||0});
+const W=r=>({en:r[0],zh:r[1],grade:r[2]||'',cat:r[3]||'',yr:r[4]||'',date:r[5]||'',w0:+r[6]||0}), F=r=>({en:r[0],zh:r[1],ans:r[2],grade:r[3]||'',yr:r[4]||'',date:r[5]||'',w0:+r[6]||0});
 /* 錯題數：初始值取自題庫的「錯題數」欄，之後存在這台裝置的瀏覽器（localStorage eng-wrong） */
 let wrongs={};try{wrongs=JSON.parse(localStorage.getItem('eng-wrong'))||{}}catch(e){}
-const qid=(k,q)=>k==='word'?['w',q.en,q.zh,q.cat,q.book,q.unit].join('|'):['f',q.en,q.ans].join('|');
+/* 題目識別不含年、日期（之後補填也不會讓錯題數歸零）；結尾兩個空欄保留舊版格式 */
+const qid=(k,q)=>k==='word'?['w',q.en,q.zh,q.cat,'',''].join('|'):['f',q.en,q.ans].join('|');
 const wrongOf=(k,q)=>{const b=wrongs[bank]||{},id=qid(k,q);return id in b?b[id]:(q.w0||0)};
 function bump(k,q,ok){
   const b=wrongs[bank]||(wrongs[bank]={}),n=Math.max(0,wrongOf(k,q)+(ok?-1:1));
@@ -190,17 +191,18 @@ const stage=$('#stage');
 let bank='zsf', stats={ok:0,bad:0}, mode=null;
 try{const s=JSON.parse(localStorage.getItem('eng-stats'));if(s&&typeof s.ok==='number')stats=s;const b=localStorage.getItem('eng-bank');if(DB[b])bank=b}catch(e){}
 const allWords=()=>DB[bank].word.map(W), allFills=()=>DB[bank].fill.map(F);
-/* 測驗範圍：依 年級 → 冊 → 單元 排序，選起點與終點 */
+/* 測驗範圍：依 年級 → 年 → 日期 排序，選起點與終點 */
 const GORD=['國七','國八','國九','國一','國二','國三','高一','高二','高三'];
 const gRank=g=>{const i=GORD.indexOf(g);return i<0?99:i};
-const nRank=u=>/^\d+$/.test(u)?+u:(u?1000:-1);
-const keyOf=x=>[x.grade||'',String(x.book||''),String(x.unit||'')].join('|');
+const nRank=u=>/^\d+$/.test(u)?+u:(u?1e9:-1);
+const dRank=d=>{const n=(d.match(/\d+/g)||[]).map(Number);return n.length>=3?n[0]*1e4+n[1]*100+n[2]:n.length===2?n[0]*100+n[1]:(d?1e9:-1)};
+const keyOf=x=>[x.grade||'',String(x.yr||''),String(x.date||'')].join('|');
 let ranges={};try{ranges=JSON.parse(localStorage.getItem('eng-range'))||{}}catch(e){}
 let posCache=null;
 function positions(){
   if(posCache&&posCache.bank===bank)return posCache.P;
-  const m=new Map();[...allWords(),...allFills()].forEach(x=>{const k=keyOf(x);if(!m.has(k))m.set(k,{g:x.grade||'',b:String(x.book||''),u:String(x.unit||''),k})});
-  const P=[...m.values()].sort((a,b)=>gRank(a.g)-gRank(b.g)||a.g.localeCompare(b.g)||nRank(a.b)-nRank(b.b)||nRank(a.u)-nRank(b.u)||a.u.localeCompare(b.u));
+  const m=new Map();[...allWords(),...allFills()].forEach(x=>{const k=keyOf(x);if(!m.has(k))m.set(k,{g:x.grade||'',b:String(x.yr||''),u:String(x.date||''),k})});
+  const P=[...m.values()].sort((a,b)=>gRank(a.g)-gRank(b.g)||a.g.localeCompare(b.g)||nRank(a.b)-nRank(b.b)||a.b.localeCompare(b.b)||dRank(a.u)-dRank(b.u)||a.u.localeCompare(b.u));
   posCache={bank,P};return P;
 }
 function rangeIdx(){
@@ -212,7 +214,7 @@ function rangeIdx(){
 function curRange(){const {P,s,e}=rangeIdx();const a=Math.min(s,e),b=Math.max(s,e);return new Set(P.slice(a,b+1).map(p=>p.k))}
 const inRange=a=>{const R=curRange();return a.filter(x=>R.has(keyOf(x)))};
 const words=()=>inRange(allWords()), fills=()=>inRange(allFills());
-const bLbl=b=>b?(/^\d+$/.test(b)?'第'+b+'冊':b):'（無冊別）', uLbl=u=>u?(/^\d+$/.test(u)?'單元'+u:u):'（無單元）';
+const bLbl=b=>b?(/^\d+$/.test(b)?b+' 年':b):'（無年）', uLbl=u=>u||'（無日期）';
 function drawRange(){
   const {P,s,e,swap}=rangeIdx();
   if(!P.length){$('#rangeRow').hidden=true;return}
@@ -225,8 +227,8 @@ function drawRange(){
     const gs=uniq(Q.map(p=>p.g)),bs=uniq(Q.filter(p=>p.g===c.g).map(p=>p.b)),us=uniq(Q.filter(p=>p.g===c.g&&p.b===c.b).map(p=>p.u));
     $(id).innerHTML=`<b>${w==='s'?'從':'到'}</b>
       <select data-w="${w}" data-f="g" aria-label="${nm}年級">${gs.map(g=>opt(g,g||'（無年級）',c.g)).join('')}</select>
-      <select data-w="${w}" data-f="b" aria-label="${nm}冊">${bs.map(b=>opt(b,bLbl(b),c.b)).join('')}</select>
-      <select data-w="${w}" data-f="u" aria-label="${nm}單元">${us.map(u=>opt(u,uLbl(u),c.u)).join('')}</select>`;
+      <select data-w="${w}" data-f="b" aria-label="${nm}年">${bs.map(b=>opt(b,bLbl(b),c.b)).join('')}</select>
+      <select data-w="${w}" data-f="u" aria-label="${nm}日期">${us.map(u=>opt(u,uLbl(u),c.u)).join('')}</select>`;
   });
   $$('#rangeRow select').forEach(el=>el.onchange=()=>{
     const w=el.dataset.w,f=el.dataset.f,box=el.parentElement,v=x=>box.querySelector(`[data-f="${x}"]`).value;
@@ -609,9 +611,9 @@ function start(m){setMode(m);m==='mix'?mixForm():m==='review'?review():single(m)
 /* 檢視題庫 */
 function drawView(){
   const t=$('#viewType').value,d=DB[bank];
-  const rows=t==='word'?allWords().map(w=>`<tr><td class="en">${esc(w.en)}</td><td>${esc(w.zh)}</td><td>${esc(w.grade)}</td><td>${esc(w.cat)}</td><td>${esc(w.book)}</td><td>${esc(w.unit)}</td><td>${wrongOf('word',w)}</td></tr>`)
-    :allFills().map(f=>`<tr><td class="en">${blanks(f.en)}</td><td>${esc(f.zh)}</td><td class="en">${esc(f.ans)}</td><td>${esc(f.grade)}</td><td>${esc(f.book)}</td><td>${esc(f.unit)}</td><td>${wrongOf('fill',f)}</td></tr>`);
-  const hd=t==='word'?['英文單字','中文單字','年級','詞性','冊','單元','錯題數']:['英文句子','中文句子','答案','年級','冊','單元','錯題數'];
+  const rows=t==='word'?allWords().map(w=>`<tr><td class="en">${esc(w.en)}</td><td>${esc(w.zh)}</td><td>${esc(w.grade)}</td><td>${esc(w.cat)}</td><td>${esc(w.yr)}</td><td>${esc(w.date)}</td><td>${wrongOf('word',w)}</td></tr>`)
+    :allFills().map(f=>`<tr><td class="en">${blanks(f.en)}</td><td>${esc(f.zh)}</td><td class="en">${esc(f.ans)}</td><td>${esc(f.grade)}</td><td>${esc(f.yr)}</td><td>${esc(f.date)}</td><td>${wrongOf('fill',f)}</td></tr>`);
+  const hd=t==='word'?['英文單字','中文單字','年級','詞性','年','日期','錯題數']:['英文句子','中文句子','答案','年級','年','日期','錯題數'];
   $('#viewOut').innerHTML=`<p class="note">${esc(d.name)}（${d.level}）・${t==='word'?'單字題型':'文意字彙題型'}・共 ${rows.length} 題</p>
    <table class="stack"><thead><tr>${hd.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table>
    `;
