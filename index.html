@@ -15,14 +15,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans TC"
 .en{font-family:"Lexend","Noto Sans TC",sans-serif}
 .wrap{max-width:1240px;margin:0 auto;padding:0 20px}
 .who{background:var(--ink);color:var(--bg)}
-.who .wrap{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;padding-block:10px}
-.who label{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:700}
-.who select{font-size:16px;min-height:40px;padding:6px 10px;background:var(--bg);color:var(--ink);border-color:transparent}
-.who input{font-size:16px;min-height:40px;padding:6px 10px;width:9em;background:var(--bg);color:var(--ink);border-color:transparent}
-.who input#stuNo{width:5em}
-.who .go{min-height:40px;padding:6px 18px}
-#stuMsg{font-size:14px;opacity:.85}
-.lastq{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding-block:0 10px;font-size:14px}
+.lastq{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding-block:10px;font-size:14px}
 .lastq .lbl2{font-weight:700}.lastq .go{min-height:36px;padding:4px 14px;font-size:14px}.lastq .go:disabled{opacity:.45;cursor:default}
 #lastMsg{opacity:.85}
 header{background:var(--blue);color:#fff}
@@ -117,14 +110,7 @@ td.en{font-weight:600}
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<section class="who" aria-label="學生資料"><form class="wrap" id="stuForm">
-  <label for="stuGrade">年級<select id="stuGrade"><option value="">請選擇</option><option>國七</option><option>國八</option><option>國九</option></select></label>
-  <label for="stuClass">班級<select id="stuClass"><option value="">請選擇</option><option value="1">1 班</option><option value="2">2 班</option><option value="3">3 班</option><option value="4">4 班</option><option value="5">5 班</option><option value="6">6 班</option><option value="7">7 班</option><option value="8">8 班</option><option value="9">9 班</option><option value="10">10 班</option></select></label>
-  <label for="stuName">姓名<input id="stuName" autocomplete="off" maxlength="20"></label>
-  <label for="stuNo">座號<input id="stuNo" autocomplete="off" inputmode="numeric" maxlength="6"></label>
-  <button class="go" type="submit">更新</button>
-  <span id="stuMsg" aria-live="polite"></span>
-</form>
+<section class="who" aria-label="最新一次測驗">
 <div class="wrap lastq"><span class="lbl2">最新一次測驗</span><span id="lastInfo">還沒有測驗紀錄</span>
   <button class="go" id="lastExp" type="button" disabled>匯出測驗</button><button class="go" id="lastCpy" type="button" disabled>複製結果</button>
   <span id="lastMsg" aria-live="polite"></span></div></section>
@@ -454,20 +440,19 @@ function mkLog(kind,q,t,ok,given){
   return {k:kind,prompt:kind==='word'?(zhFirst?q.zh:q.en):q.en,zh:kind==='fill'?q.zh:'',ans:kind==='word'?(zhFirst?q.en:q.zh):q.ans,given:given??'',ok,
     type:(kind==='word'?'單字・'+wtName(t):'文意字彙・'+ftName(t)),en:kind==='word'?q.en:q.ans};
 }
-function student(){let st={};try{st=JSON.parse(localStorage.getItem('eng-student'))||{}}catch(e){}return st}
 const ymd=(d=new Date())=>d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0');
 function quizRows(info,log){
-  const st=student(),d=info.t?new Date(info.t):new Date();
+  const d=info.t?new Date(info.t):new Date();
   const date=`${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()}`;
   const right=log.filter(x=>x.ok).length,N=log.length;
   const sum=[['測驗',info.name],['題庫',info.bankName||DB[bank].name],['題型',info.types],['題數',N],['答對',right],['答錯',N-right],['正確率',N?Math.round(right/N*100)+'%':'–']];
   if(info.extra)for(let i=0;i<info.extra.length;i+=2)sum.push([info.extra[i],info.extra[i+1]]);
   const rows=log.map((x,i)=>[i+1,x.type,x.prompt,x.zh||'',x.ans,x.given,x.ok?'對':'錯']);
-  return [['年級','班級','座號','姓名','日期'],[st.g||'',st.c?st.c+' 班':'',st.no||'',st.n||'',date],[],
+  return [['日期'],[date],[],
     sum.map(x=>x[0]),sum.map(x=>x[1]),[],
     ['#','題型','題目','中文句子','正確答案','學生答案','對錯'],...rows];
 }
-const quizName=t=>{const st=student();return `英文測驗_${st.n||'未填姓名'}${st.no?'_'+st.no+'號':''}_${ymd(t?new Date(t):new Date())}`};
+const quizName=t=>{return `英文測驗_${ymd(t?new Date(t):new Date())}`};
 let xlsxLib=null;
 function loadXlsx(){
   if(window.XLSX)return Promise.resolve(window.XLSX);
@@ -482,7 +467,7 @@ async function exportQuiz(info,log,btn,msg){
   try{
     const X=await loadXlsx();
     const ws=X.utils.aoa_to_sheet(rows);ws['!cols']=[{wch:10},{wch:20},{wch:46},{wch:30},{wch:22},{wch:22},{wch:8}];
-    /* 顏色：學生資料藍、統計綠、題目表頭深藍，對綠錯紅 */
+    /* 顏色：日期藍、統計綠、題目表頭深藍，對綠錯紅 */
     const bd={style:'thin',color:{rgb:'B7C3E0'}},B={top:bd,bottom:bd,left:bd,right:bd};
     const st=(fill,font={})=>({fill:{patternType:'solid',fgColor:{rgb:fill}},font:{name:'Microsoft JhengHei',sz:11,...font},border:B,alignment:{vertical:'center',wrapText:true}});
     const paint=(r,style)=>rows[r].forEach((_,c)=>{const a=X.utils.encode_cell({r,c});if(ws[a])ws[a].s=style});
@@ -637,19 +622,7 @@ $('#viewType').onchange=drawView;
 $$('.bank').forEach(b=>b.onclick=()=>setBank(b.dataset.bank));
 $$('.mode').forEach(b=>b.onclick=()=>start(b.dataset.mode));
 $('#reset').onclick=()=>{stats={ok:0,bad:0};drawStats()};
-/* 學生資料：存在這台裝置的瀏覽器（localStorage eng-student） */
-function showStu(saved){
-  let st={};try{st=JSON.parse(localStorage.getItem('eng-student'))||{}}catch(e){}
-  const setSel=(id,v)=>{const e=$(id);e.value=v||'';if(e.value!==(v||''))e.value=''};
-  setSel('#stuGrade',st.g);setSel('#stuClass',String(st.c||'').replace(/\s*班$/,''));$('#stuName').value=st.n||'';$('#stuNo').value=st.no||'';
-  const has=st.g||st.c||st.n||st.no;
-  $('#stuMsg').textContent=has?(saved?'已更新：':'目前是：')+[st.g,st.c&&String(st.c).replace(/\s*班$/,'')+' 班',st.n,st.no&&st.no+' 號'].filter(Boolean).join('　'):'請選擇年級、班級，填寫姓名、座號後按「更新」';
-}
-$('#stuForm').onsubmit=e=>{e.preventDefault();
-  const st={g:$('#stuGrade').value,c:$('#stuClass').value,n:$('#stuName').value.trim(),no:$('#stuNo').value.trim()};
-  try{localStorage.setItem('eng-student',JSON.stringify(st))}catch(_){$('#stuMsg').textContent='這個瀏覽器無法保存資料';return}
-  showStu(true)};
-showStu(false);drawLast();
+drawLast();
 setBank(bank);drawStats();
 }
 </script>
